@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Continuous Tenses — Daily 10-Question Quiz</title>
+  <style>
+    :root{--bg:#f7f7f7;--card:#ffffff;--accent:#2b6cb0}
+    html,body{height:100%;}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background:var(--bg);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      box-sizing:border-box;
+    }
+    .wrap{max-width:760px;width:100%;background:var(--card);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.08);padding:28px;text-align:center}
+    h1{margin:0 0 6px;font-size:22px}
+    p.lead{margin:0 0 18px;color:#444}
+    .meta{font-size:13px;color:#666;margin-bottom:12px}
+    .questions{margin-top:12px;text-align:left}
+    ol{padding-left:20px;margin:0}
+    li{padding:8px 6px;border-bottom:1px dashed #eee}
+    .answer{margin-top:6px;display:none;font-style:italic;color:#0b3b66}
+    .controls{display:flex;gap:8px;justify-content:center;margin-top:16px}
+    button{background:var(--accent);color:white;border:0;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+    button.secondary{background:#e2e8f0;color:#0b3b66;font-weight:600}
+    .small{font-size:13px;color:#666;margin-top:10px}
+    footer{margin-top:18px;font-size:12px;color:#888}
+    @media (max-width:520px){.wrap{padding:18px}} 
+  </style>
+</head>
+<body>
+  <main class="wrap" role="main">
+    <h1>Continuous Tenses — Daily Quiz</h1>
+    <p class="lead">30 ready-made questions. This page shows <strong>10 questions</strong> each day (the selection changes once per day, not on refresh). Use it for independent practice or a classroom quick check.</p>
+    <div class="meta">Date: <span id="date"></span> — Questions shown: 10 / 30</div>
+
+    <div class="questions" id="questions" aria-live="polite"></div>
+
+    <div class="controls">
+      <button id="toggleAnswers">Show Answers</button>
+      <button id="shuffle" class="secondary" title="Load the same 10 for today">Reload (keeps today's set)</button>
+    </div>
+    <div class="small">Teachers: reveal answers only when students are ready — this page uses an honesty system (show/hide answers).</div>
+    <footer>Made for Kishiyama — Continuous Tenses (Present / Past / Future)</footer>
+  </main>
+
+  <script>
+    // 30 questions (10 quick practice + 20 independent exercise)
+    const bank = [
+      /* Quick Practice (10) */
+      {q: "Right now, I ___ (watch) TV.", a: "am watching"},
+      {q: "Yesterday at 7 p.m., he ___ (play) football.", a: "was playing"},
+      {q: "Tomorrow at this time, we ___ (travel) to Surabaya.", a: "will be traveling"},
+      {q: "My parents ___ (have) dinner when I arrived home.", a: "were having"},
+      {q: "Look! The cat ___ (sleep) on the sofa.", a: "is sleeping"},
+      {q: "She ___ (not study) at the moment; she is playing games.", a: "is not studying"},
+      {q: "At 10 o’clock last night, I ___ (still / work) on my homework.", a: "was still working"},
+      {q: "Next week at this time, they ___ (celebrate) their wedding anniversary.", a: "will be celebrating"},
+      {q: "While I ___ (walk) to school, I saw an old friend.", a: "was walking"},
+      {q: "Don’t call me at 9 p.m. I ___ (practice) the piano.", a: "will be practicing"},
+
+      /* Independent exercise — Easy 1-14 (14 items) */
+      {q: "She ___ (cook) lunch right now.", a: "is cooking"},
+      {q: "I ___ (read) a book yesterday at 9 p.m.", a: "was reading"},
+      {q: "At this time tomorrow, we ___ (drive) to Bandung.", a: "will be driving"},
+      {q: "They ___ (watch) TV when I came home.", a: "were watching"},
+      {q: "Look! It ___ (rain) outside.", a: "is raining"},
+      {q: "We ___ (study) English at the moment.", a: "are studying"},
+      {q: "My brother ___ (sleep) while I was doing my homework.", a: "was sleeping"},
+      {q: "He ___ (write) a letter now.", a: "is writing"},
+      {q: "At 7 o’clock last night, she ___ (eat) dinner.", a: "was eating"},
+      {q: "Tomorrow morning, I ___ (take) an exam.", a: "will be taking"},
+      {q: "The children ___ (play) in the park right now.", a: "are playing"},
+      {q: "When I called her, she ___ (talk) on the phone.", a: "was talking"},
+      {q: "Don’t disturb me! I ___ (watch) my favorite movie tonight.", a: "will be watching"},
+      {q: "They ___ (wait) for the bus when it started to rain.", a: "were waiting"},
+
+      /* Independent exercise — Medium 15-18 (4 items) */
+      {q: "She ___ (not / work) at the moment; she is relaxing.", a: "is not working"},
+      {q: "What ___ you ___ (do) at 8 p.m. yesterday?", a: "were you doing"},
+      {q: "While they ___ (travel) to Bali, their car broke down.", a: "were traveling"},
+      {q: "Next week at 9 a.m., we ___ (not / attend) class because it’s a holiday.", a: "will not be attending"},
+
+      /* Independent exercise — Hard 19-20 (2 items) */
+      {q: "By this time next year, I ___ (still / prepare) for the university entrance test, while my friends will already be studying.", a: "will still be preparing"},
+      {q: "The lights went out while we ___ (watch) the football match, so we couldn’t see the ending.", a: "were watching"}
+    ];
+
+    // Utility: format date as YYYY-MM-DD
+    function todayKey(date = new Date()){
+      const y = date.getFullYear();
+      const m = String(date.getMonth()+1).padStart(2,'0');
+      const d = String(date.getDate()).padStart(2,'0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // Simple seeded shuffle using LCG (returns new array)
+    function seededShuffle(arr, seedStr){
+      const out = arr.slice();
+      // seed from date string
+      let seed = 0;
+      for(let i=0;i<seedStr.length;i++){ seed = (seed * 31 + seedStr.charCodeAt(i)) >>> 0; }
+      const mod = 2**32;
+      function rand(){ seed = (seed * 1664525 + 1013904223) % mod; return seed / mod; }
+      for(let i=out.length-1;i>0;i--){
+        const j = Math.floor(rand() * (i+1));
+        const tmp = out[i]; out[i]=out[j]; out[j]=tmp;
+      }
+      return out;
+    }
+
+    function render() {
+      const dateStr = todayKey(new Date());
+      document.getElementById('date').textContent = dateStr;
+
+      const shuffled = seededShuffle(bank, dateStr);
+      const todaySlice = shuffled.slice(0,10); // always 10
+      const container = document.getElementById('questions');
+      container.innerHTML = '';
+
+      const ol = document.createElement('ol');
+      todaySlice.forEach((item, idx) =>{
+        const li = document.createElement('li');
+        li.id = 'q'+idx;
+        const qText = document.createElement('div');
+        qText.textContent = item.q;
+        const ans = document.createElement('div');
+        ans.className = 'answer';
+        ans.textContent = 'Answer: ' + item.a;
+        li.appendChild(qText);
+        li.appendChild(ans);
+        ol.appendChild(li);
+      });
+
+      container.appendChild(ol);
+    }
+
+    // Toggle answers
+    document.getElementById('toggleAnswers').addEventListener('click', function(){
+      const btn = this;
+      const answers = document.querySelectorAll('.answer');
+      const anyHidden = Array.from(answers).some(a => a.style.display === '' || a.style.display === 'none');
+      answers.forEach(a => { a.style.display = anyHidden ? 'block' : 'none'; });
+      btn.textContent = anyHidden ? 'Hide Answers' : 'Show Answers';
+    });
+
+    // The "Reload" button will re-render the SAME daily set (useful if the teacher accidentally shuffles UI)
+    document.getElementById('shuffle').addEventListener('click', function(){ render(); window.scrollTo({top:0,behavior:'smooth'}); });
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
